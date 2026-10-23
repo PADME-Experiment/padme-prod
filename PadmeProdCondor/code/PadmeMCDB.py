@@ -1,9 +1,11 @@
-#!/usr/bin/python
+#!/usr/bin/python2 -u
 
-import MySQLdb
 import os
 import sys
 import time
+import pymysql
+pymysql.install_as_MySQLdb()
+import MySQLdb
 
 class PadmeMCDB:
 

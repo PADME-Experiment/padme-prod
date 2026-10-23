@@ -1,4 +1,4 @@
-#!/usr/bin/python -u
+#!/usr/bin/python2 -u
 
 import os
 import sys
@@ -368,16 +368,16 @@ def main(argv):
     prod_proxy_file = "%s/%s/%s.voms"%(os.getcwd(),PROD_DIR,PROD_NAME)
     prod_proxy_passwd = os.getenv("GLOBUS_PASSWORD",default="")
     if prod_proxy_passwd == "":
-        prod_proxy_passwd = getpass.getpass(prompt="Enter GRID pass phrase for this identity:")
-    proxy_cmd = "voms-proxy-init --voms %s --valid %d:0 --out %s"%(PROD_PROXY_VOMS,PROD_PROXY_LIFETIME,prod_proxy_file)
+        prod_proxy_passwd = getpass.getpass(prompt="Enter GRID pass phrase:")
+    proxy_cmd = "voms-proxy-init2 --voms %s --valid %d:0 --out %s"%(PROD_PROXY_VOMS,PROD_PROXY_LIFETIME,prod_proxy_file)
     if PROD_DEBUG: print ">",proxy_cmd
     child = pexpect.spawn(proxy_cmd)
     try:
-        child.expect("Enter GRID pass phrase for this identity:")
+        child.expect("Enter GRID pass phrase:")
         if PROD_DEBUG: print child.before
         child.sendline(prod_proxy_passwd)
-        #child.expect(pexpect.EOF)
-        #if PROD_DEBUG: print child.before
+        child.expect(pexpect.EOF)
+        if PROD_DEBUG: print child.before
     except:
         print "*** ERROR *** Unable to create production proxy %s"%prod_proxy_file
         print str(child)
@@ -461,8 +461,9 @@ def main(argv):
             #jf.write("MyProxyRefreshThreshold = 600\n")
             ##jf.write("MyProxyNewProxyLifetime = 1440\n")
             #jf.write("MyProxyNewProxyLifetime = 17280\n")
-            jf.write("+SingularityImage = \"/install-server/singularity/cnaf-el7.sif\"\n")
-            jf.write("Requirements = HasSingularity\n")
+            # ### Use next two lines if you want to run with CentOS7
+            #jf.write("+SingularityImage = \"/install-server/singularity/cnaf-el7.sif\"\n")
+            #jf.write("Requirements = HasSingularity\n")
             jf.write("queue\n")
 
         # Create job entry in DB and register job (jobList is only used in Reco jobs)
