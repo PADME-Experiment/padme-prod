@@ -41,6 +41,19 @@ def get_adler32(outfile):
                 break
             asum = zlib.adler32(chunk, asum)
     return asum & 0xffffffff
+    
+    # This code works and is more readable but can have problems with large files
+    #with open(outfile,"rb") as adlerfile:
+    #    adl32 = hex(zlib.adler32(adlerfile.read()))
+    #return adl32
+
+def show_proxy():
+
+    print("--- VOMS proxy information ---")
+    print("X509_USER_PROXY = %s"%os.environ['X509_USER_PROXY'])
+    proxy_cmd = "voms-proxy-info2 --all"
+    print(">",proxy_cmd)
+    rc = subprocess.call(proxy_cmd.split())
 
 def export_file(src_url, dst_url):
 
@@ -122,15 +135,38 @@ def main(argv):
                 if m:
                     cpu_freq = m.group(1)
 
+    # Get operative system version
+    opsys = "UNKNOWN"
+    if os.path.exists("/etc/system-release"):
+        with open("/etc/system-release","r") as osinfo:
+            for l in osinfo:
+                print(l)
+                m = re.match("^.*Scientific Linux.*release 6.*$",l)
+                if m:
+                    opsys = "slc6"
+                    break
+                m = re.match("^.*CentOS Linux.*release 7.*$",l)
+                if m:
+                    opsys = "centos7"
+                    break
+                m = re.match("^.*AlmaLinux.*release 9.*$",l)
+                if m:
+                    opsys = "alma9"
+                    break
+ 
     print(f"=== PadmeReco Production {prod_name} Job {job_name} ===")
     print(f"Job starting at {now_str()} (UTC)")
     print(f"Job running on node {host_name} as user {user_name} in dir {job_dir}")
+    print(f"Operative System {opsys}")
     print(f"Processor {processor} at {cpu_freq} MHz")
     print("PadmeReco version", reco_version)
     print("SRM server URI", srm_uri)
     print("Storage directory", storage_dir)
     print("Input file list", input_list)
 
+    # Show info about available proxy
+    show_proxy()
+ 
     # Check if software directory for this version is available on CVMFS
     padmereco_version_dir = f"{padmereco_cvmfs_dir}/{reco_version}"
     n_try = 0
@@ -161,7 +197,7 @@ def main(argv):
         print(f"ERROR File {padmereco_config_file} not found")
         sys.exit(2)
 
-    # Define location of include directory (needed for ROOT cint) and create locaal soft link to it
+    # Define location of include directory (needed for ROOT cint) and create local soft link to it
     include_dir = f"{padmereco_version_dir}/include"
     if not os.path.isdir(include_dir):
         print(f"ERROR Directory {include_dir} not found")
@@ -172,6 +208,9 @@ def main(argv):
     script = f"""#!/bin/bash
 echo "--- Starting PADMERECO production script ---"
 date
+echo "- Initial local directory content"
+pwd
+ls -l
 . {padmereco_init_file}
 if [ -z "$PADME" ]; then
     echo "Variable PADME is not set: aborting"
@@ -196,6 +235,7 @@ rc=$?
 if [ $rc -ne 0 ]; then
   echo "*** ERROR *** PadmeReco returned error code $rc"
 fi
+echo "- Final local directory content"
 pwd
 ls -l
 date
@@ -256,10 +296,7 @@ exit $rc
         sys.exit(1)
 
     # Show info about available proxy
-    print("--- VOMS proxy information ---")
-    proxy_cmd = "voms-proxy-info --all"
-    print(">", proxy_cmd)
-    subprocess.call(shlex.split(proxy_cmd))
+    show_proxy()
 
     print("--- Saving output files ---")
 

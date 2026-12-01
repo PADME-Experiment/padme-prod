@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python2 -u
 
 import os
 import sys
@@ -12,6 +12,7 @@ import daemon
 import daemon.pidfile
 import pexpect
 import getpass
+import random
 
 from PadmeProdServer import PadmeProdServer
 from PadmeMCDB import PadmeMCDB
@@ -39,7 +40,8 @@ PADME_SRM_URI = {
 # List of available submission sites and corresponding default Condor CE nodes
 #    "LNF":  ("atlasce1.lnf.infn.it:9619","atlasce3.lnf.infn.it:9619"),
 PADME_CE_NODE = {
-    "LNF":  ("tier2-ce2.lnf.infn.it:9619",)
+    #"LNF":  ("tier2-ce2.lnf.infn.it:9619","tier2-ce3.lnf.infn.it:9619","tier2-ce4.lnf.infn.it:9619","tier2-ce6.lnf.infn.it:9619")
+    "LNF":  ("tier2-ce2.lnf.infn.it:9619","tier2-ce3.lnf.infn.it:9619","tier2-ce6.lnf.infn.it:9619")
     #"LNF":  ("atlasce1.lnf.infn.it:9619",),
     #"CNAF": ("ce01-htc.cr.cnaf.infn.it:9619","ce02-htc.cr.cnaf.infn.it:9619","ce03-htc.cr.cnaf.infn.it:9619","ce04-htc.cr.cnaf.infn.it:9619")
     #"CNAF": ("ce02-htc.cr.cnaf.infn.it:9619","ce03-htc.cr.cnaf.infn.it:9619","ce04-htc.cr.cnaf.infn.it:9619","ce05-htc.cr.cnaf.infn.it:9619","ce06-htc.cr.cnaf.infn.it:9619","ce07-htc.cr.cnaf.infn.it:9619")
@@ -251,8 +253,10 @@ def main(argv):
         # If CE was explicitly defined, create a list with it
         PROD_CE = [ "%s:%s"%(PROD_CE_NODE,PROD_CE_PORT) ]
     else:
-        # If CE was not defined, get it from submission site
-        PROD_CE = PADME_CE_NODE[PROD_RUN_SITE]
+        ## If CE was not defined, get it from submission site
+        #PROD_CE = PADME_CE_NODE[PROD_RUN_SITE]
+        # If CE was not defined, select one randomly from list of CEs at submission site
+        PROD_CE = [ random.choice(PADME_CE_NODE[PROD_RUN_SITE]) ]
 
     # Define storage SRM URI according to chosen storage site (will add more options)
     PROD_SRM = PADME_SRM_URI[PROD_STORAGE_SITE]
@@ -417,14 +421,16 @@ def main(argv):
     prod_proxy_file = "%s/%s/%s.voms"%(os.getcwd(),PROD_DIR,PROD_NAME)
     prod_proxy_passwd = os.getenv("GLOBUS_PASSWORD",default="")
     if prod_proxy_passwd == "":
-        prod_proxy_passwd = getpass.getpass(prompt="Enter GRID pass phrase for this identity:")
-    proxy_cmd = "voms-proxy-init --voms %s --valid %d:0 --out %s"%(PROD_PROXY_VOMS,PROD_PROXY_LIFETIME,prod_proxy_file)
+        prod_proxy_passwd = getpass.getpass(prompt="Enter GRID pass phrase:")
+    proxy_cmd = "voms-proxy-init2 --voms %s --vomses /etc/vomses/vo.padme.org-voms-padme.cloud.cnaf.infn.it --valid %d:0 --out %s"%(PROD_PROXY_VOMS,PROD_PROXY_LIFETIME,prod_proxy_file)
     if PROD_DEBUG: print ">",proxy_cmd
     child = pexpect.spawn(proxy_cmd)
     try:
-        child.expect("Enter GRID pass phrase for this identity:")
+        child.expect("Enter GRID pass phrase:")
         if PROD_DEBUG: print child.before
         child.sendline(prod_proxy_passwd)
+        child.expect(pexpect.EOF)
+        if PROD_DEBUG: print child.before
     except:
         print "*** ERROR *** Unable to create production proxy %s"%prod_proxy_file
         print str(child)

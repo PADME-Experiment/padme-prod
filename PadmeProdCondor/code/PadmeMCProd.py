@@ -37,7 +37,9 @@ PADME_SRM_URI = {
 
 # List of available submission sites and corresponding default Condor CE nodes
 PADME_CE_NODE = {
-    "LNF":  ("tier2-ce2.lnf.infn.it:9619",)
+    #"LNF":  ("tier2-ce2.lnf.infn.it:9619","tier2-ce3.lnf.infn.it:9619","tier2-ce4.lnf.infn.it:9619","tier2-ce6.lnf.infn.it:9619")
+    "LNF":  ("tier2-ce2.lnf.infn.it:9619","tier2-ce3.lnf.infn.it:9619","tier2-ce6.lnf.infn.it:9619")
+    #"LNF":  ("tier2-ce2.lnf.infn.it:9619",)
     #"LNF":  ("atlasce1.lnf.infn.it:9619",),
     #"CNAF":  ("ce01-htc.cr.cnaf.infn.it:9619","ce02-htc.cr.cnaf.infn.it:9619","ce03-htc.cr.cnaf.infn.it:9619","ce04-htc.cr.cnaf.infn.it:9619")
     #"CNAF":  ("ce02-htc.cr.cnaf.infn.it:9619","ce03-htc.cr.cnaf.infn.it:9619","ce04-htc.cr.cnaf.infn.it:9619","ce05-htc.cr.cnaf.infn.it:9619","ce06-htc.cr.cnaf.infn.it:9619","ce07-htc.cr.cnaf.infn.it:9619")
@@ -369,7 +371,7 @@ def main(argv):
     prod_proxy_passwd = os.getenv("GLOBUS_PASSWORD",default="")
     if prod_proxy_passwd == "":
         prod_proxy_passwd = getpass.getpass(prompt="Enter GRID pass phrase:")
-    proxy_cmd = "voms-proxy-init2 --voms %s --valid %d:0 --out %s"%(PROD_PROXY_VOMS,PROD_PROXY_LIFETIME,prod_proxy_file)
+    proxy_cmd = "voms-proxy-init2 --voms %s --vomses /etc/vomses/vo.padme.org-voms-padme.cloud.cnaf.infn.it --valid %d:0 --out %s"%(PROD_PROXY_VOMS,PROD_PROXY_LIFETIME,prod_proxy_file)
     if PROD_DEBUG: print ">",proxy_cmd
     child = pexpect.spawn(proxy_cmd)
     try:

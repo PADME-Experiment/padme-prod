@@ -20,12 +20,32 @@ def now_str():
 
 def get_adler32(outfile):
 
-    #adler_cmd = "adler32 %s"%outfile
-    #p = subprocess.Popen(shlex.split(adler_cmd),stdin=None,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    #return p.communicate()[0].strip()
-    with open(outfile,"rb") as adlerfile:
-        adl32 = hex(zlib.adler32(adlerfile.read()))
-    return adl32
+    ## Old version of adler32 using external program not installed on AlmaLinux9
+    #adler_cmd = f"adler32 {outfile}"
+    #p = subprocess.Popen(
+    #    shlex.split(adler_cmd),
+    #    stdin=None,
+    #    stdout=subprocess.PIPE,
+    #    stderr=subprocess.PIPE
+    #)
+    #stdout, stderr = p.communicate()
+    #return stdout.decode().strip()
+
+    # New version using python3 zlib package
+    asum = 1
+    # Read in 1MB chunks to handle large files efficiently
+    with open(outfile, 'rb') as f:
+        while True:
+            chunk = f.read(1048576)
+            if not chunk:
+                break
+            asum = zlib.adler32(chunk, asum)
+    return asum & 0xffffffff
+    
+    # This code works and is more readable but can have problems with large files
+    #with open(outfile,"rb") as adlerfile:
+    #    adl32 = hex(zlib.adler32(adlerfile.read()))
+    #return adl32
 
 def show_proxy():
 
@@ -68,9 +88,13 @@ def export_file(src_url,dst_url):
     print(">",copy_cmd)
     p = subprocess.Popen(shlex.split(copy_cmd),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     (out,err) = p.communicate()
-    print(out)
-    if p.returncode != 0:
-        sys.stderr.write(err)
+
+    # In Python 3 stdout/stderr are bytes
+    if out:
+        print(out.decode(), end="")
+    if p.returncode != 0 and err:
+        sys.stderr.write(err.decode())
+
     return p.returncode
 
 def main(argv):

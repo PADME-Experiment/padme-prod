@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/python2 -u
 
 import sys
 import os
@@ -20,6 +20,18 @@ SITE_INFO = {
         #}
         {
             "ENDPOINT": "tier2-ce2.lnf.infn.it:9619",
+            "OWNERS": ["padme003"]
+        },
+        {
+            "ENDPOINT": "tier2-ce3.lnf.infn.it:9619",
+            "OWNERS": ["padme003"]
+        },
+        #{
+        #    "ENDPOINT": "tier2-ce4.lnf.infn.it:9619",
+        #    "OWNERS": ["padme003"]
+        #},
+        {
+            "ENDPOINT": "tier2-ce6.lnf.infn.it:9619",
             "OWNERS": ["padme003"]
         }
     ],
@@ -56,31 +68,6 @@ SITE_INFO = {
 }
 
 SITE = "LNF"
-
-## List of endpoints to check
-#ENDPOINTS = [
-##    "atlasce3.lnf.infn.it:9619",
-#    "atlasce1.lnf.infn.it:9619",
-##    "ce01-htc.cr.cnaf.infn.it:9619",
-#    "ce02-htc.cr.cnaf.infn.it:9619",
-#    "ce03-htc.cr.cnaf.infn.it:9619",
-#    "ce04-htc.cr.cnaf.infn.it:9619",
-#    "ce05-htc.cr.cnaf.infn.it:9619",
-#    "ce06-htc.cr.cnaf.infn.it:9619",
-#    "ce07-htc.cr.cnaf.infn.it:9619"
-#]
-#
-## Name of job owner to check
-##OWNER = "padme008"
-#OWNERS = [
-#    "padme003",
-#    "padme008",
-#    "padme008",
-#    "padme008",
-#    "padme008",
-#    "padme008",
-#    "padme008"
-#]
 
 # "ALL": Show all jobs belonging to owner
 # "PROD": Show only jobs associted to a production
@@ -312,7 +299,6 @@ def main(argv):
         if opt == '-S':
             SITE = arg
         elif opt == '-O':
-            #OWNER = arg
             owners.append(arg)
         elif opt == '-P':
             SHOW_JOB = "PROD"
@@ -324,10 +310,6 @@ def main(argv):
             print_help()
             sys.exit(0)
 
-    #for ep in range(len(ENDPOINTS)):
-        #ENDPOINT = ENDPOINTS[ep]
-        #OWNER = OWNERS[ep]
-
     for ep in range(len(SITE_INFO[SITE])):
 
         ENDPOINT = SITE_INFO[SITE][ep]["ENDPOINT"]
@@ -335,9 +317,6 @@ def main(argv):
             OWNERS = SITE_INFO[SITE][ep]["OWNERS"]
         else:
             OWNERS = owners
-        #print ENDPOINT,OWNERS
-
-        #(ep_host,ep_port) = ENDPOINT.split(":")
 
         if FAST_MODE == "OFF":
 
