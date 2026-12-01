@@ -1,6 +1,5 @@
-#!/usr/bin/python
+#!/usr/bin/python2 -u
 
-import MySQLdb
 import os
 import sys
 import time
@@ -9,6 +8,9 @@ import re
 import shlex
 import subprocess
 import getpass
+import pymysql
+pymysql.install_as_MySQLdb()
+import MySQLdb
 
 # Get DB connection parameters from environment variables
 DB_HOST   = os.getenv('PADME_MCDB_HOST'  ,'percona.lnf.infn.it')
@@ -42,7 +44,7 @@ def print_help():
 
 def renew_proxy():
 
-    cmd = "voms-proxy-info"
+    cmd = "voms-proxy-info2"
     print "> %s"%cmd
     (rc,out,err) = execute_command(cmd)
     if rc == 0:
@@ -55,7 +57,7 @@ def renew_proxy():
         #print "- STDERR -\n%s"%err
 
     pwd = getpass.getpass("Enter GRID pass phrase for this identity:")
-    cmd = "voms-proxy-init --voms vo.padme.org --valid 24:00 --pwstdin"
+    cmd = "voms-proxy-init2 --voms vo.padme.org --valid 288:00 --pwstdin"
     print "> %s"%cmd
     (rc,out,err) = execute_command_with_stdin(cmd,pwd)
     if rc != 0:
@@ -146,7 +148,7 @@ def main(argv):
         c = conn.cursor()
 
         # Make sure proxy is valid
-        renew_proxy()
+        #renew_proxy()
 
         # Get production id from DB
         c.execute("""SELECT id,prod_dir,storage_uri,storage_dir,n_jobs FROM production WHERE name=%s""",(prod_name,))
