@@ -20,17 +20,6 @@ def now_str():
 
 def get_adler32(outfile):
 
-    ## Old version of adler32 using external program not installed on AlmaLinux9
-    #adler_cmd = f"adler32 {outfile}"
-    #p = subprocess.Popen(
-    #    shlex.split(adler_cmd),
-    #    stdin=None,
-    #    stdout=subprocess.PIPE,
-    #    stderr=subprocess.PIPE
-    #)
-    #stdout, stderr = p.communicate()
-    #return stdout.decode().strip()
-
     # New version using python3 zlib package
     asum = 1
     # Read in 1MB chunks to handle large files efficiently
@@ -154,17 +143,25 @@ def main(argv):
                     opsys = "alma9"
                     break
  
+    # Check if we are running in a container
+    container = "UNKNOWN"
+    if os.path.exists("/etc/container_version"):
+        with open("/etc/container_version","r") as continfo:
+            for l in continfo:
+                container = l.rstrip()
+                break
+
     print(f"=== PadmeReco Production {prod_name} Job {job_name} ===")
     print(f"Job starting at {now_str()} (UTC)")
     print(f"Job running on node {host_name} as user {user_name} in dir {job_dir}")
-    print(f"Operative System {opsys}")
     print(f"Processor {processor} at {cpu_freq} MHz")
+    print("Operative System", opsys)
     print("PadmeReco version", reco_version)
     print("SRM server URI", srm_uri)
     print("Storage directory", storage_dir)
     print("Input file list", input_list)
 
-    # Show info about available proxy
+    # Show info about current proxy status
     show_proxy()
  
     # Check if software directory for this version is available on CVMFS
@@ -295,7 +292,7 @@ exit $rc
         print("Output files will not be saved to tape storage.")
         sys.exit(1)
 
-    # Show info about available proxy
+    # Show info about current proxy status
     show_proxy()
 
     print("--- Saving output files ---")

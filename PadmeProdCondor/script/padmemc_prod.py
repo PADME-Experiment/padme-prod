@@ -20,17 +20,6 @@ def now_str():
 
 def get_adler32(outfile):
 
-    ## Old version of adler32 using external program not installed on AlmaLinux9
-    #adler_cmd = f"adler32 {outfile}"
-    #p = subprocess.Popen(
-    #    shlex.split(adler_cmd),
-    #    stdin=None,
-    #    stdout=subprocess.PIPE,
-    #    stderr=subprocess.PIPE
-    #)
-    #stdout, stderr = p.communicate()
-    #return stdout.decode().strip()
-
     # New version using python3 zlib package
     asum = 1
     # Read in 1MB chunks to handle large files efficiently
@@ -120,6 +109,7 @@ def main(argv):
 
     # Get processor model (useful to troubleshoot variations in execution time)
     processor = "UNKNOWN"
+    cpu_freq = "UNKNOWN"
     if os.path.exists("/proc/cpuinfo"):
         with open("/proc/cpuinfo","r") as cpuinfo:
             for l in cpuinfo:
@@ -127,6 +117,9 @@ def main(argv):
                 if m:
                     processor = m.group(1)
                     break
+                m = re.match(r"^\s*cpu MHz\s+:\s+(.*)$", l)
+                if m:
+                    cpu_freq = m.group(1)
 
     # Get operative system version
     opsys = "UNKNOWN"
@@ -146,24 +139,29 @@ def main(argv):
                 if m:
                     opsys = "alma9"
                     break
-                
-    print("=== PadmeMC Production %s Job %s ==="%(prod_name,job_name))
-    print("Job starting at %s (UTC)"%now_str())
-    print("Job running on node %s as user %s in dir %s"%(host_name,user_name,job_dir))
-    print("Operative System %s"%opsys)
-    print("Processor %s"%processor)
-    print("PadmeMC version %s"%mc_version)
-    print("Storage server URI %s"%srm_uri)
-    print("Storage directory %s"%storage_dir)
-    print("MC macro file %s"%macro_file)
-    print("Random seeds %s"%rndm_seeds)
 
-    # Show info about available proxy
-    #print("--- VOMS proxy information ---")
-    #print("X509_USER_PROXY = %s"%os.environ['X509_USER_PROXY'])
-    #proxy_cmd = "voms-proxy-info2 --all"
-    #print(">",proxy_cmd)
-    #rc = subprocess.call(proxy_cmd.split())
+    # Check if we are running in a container
+    container = "UNKNOWN"
+    if os.path.exists("/etc/container_version"):
+        with open("/etc/container_version","r") as continfo:
+            for l in continfo:
+                container = l.rstrip()
+                break
+
+    print("=== PadmeMC Production {prod_name} Job {job_name} ===")
+    print(f"Job starting at {now_str()} (UTC)")
+    print(f"Job running on node {host_name} as user {user_name} in dir {job_dir}")
+    print(f"Processor {processor} at {cpu_freq} MHz")
+    print("Container version", container)
+    print("Operative System", opsys)
+    print("PadmeMC version", mc_version)
+    print("Storage server URI", srm_uri)
+    print("Storage directory", storage_dir)
+    print("Input file list", input_list)
+    print("MC macro file", macro_file)
+    print("Random seeds", rndm_seeds)
+
+    # Show info about current proxy status
     show_proxy()
     
     # Extract random seeds
@@ -295,11 +293,7 @@ exit $rc
         print("Output files will not be saved to tape storage.")
         sys.exit(1)
 
-    # Show info about available proxy
-    #print("--- VOMS proxy information ---")
-    #proxy_cmd = "voms-proxy-info2 --all"
-    #print(">",proxy_cmd)
-    #rc = subprocess.call(proxy_cmd.split())
+    # Show info about current proxy status
     show_proxy()
     
     print("--- Saving output files ---")

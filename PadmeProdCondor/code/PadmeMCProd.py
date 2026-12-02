@@ -16,7 +16,6 @@ import getpass
 
 from PadmeProdServer import PadmeProdServer
 from PadmeMCDB import PadmeMCDB
-#from ProxyHandler import ProxyHandler
 
 # Get location of padme-prod software from PADME_PROD env variable
 # Default to ./padme-prod if not set
@@ -60,13 +59,7 @@ PROD_CE_PORT = 9619
 PROD_RUN_SITE = "CNAF"
 PROD_STORAGE_SITE = "CNAF2"
 PROD_MC_VERSION = ""
-#PROD_MYPROXY_SERVER = "myproxy.cnaf.infn.it"
-#PROD_MYPROXY_PORT = 7512
-#PROD_MYPROXY_LIFETIME = 720
-#PROD_MYPROXY_NAME = ""
-#PROD_MYPROXY_PASSWD = "myproxy"
 PROD_PROXY_VOMS = "vo.padme.org"
-#PROD_PROXY_LIFETIME = 24
 PROD_PROXY_LIFETIME = 288
 PROD_DEBUG = 0
 PROD_DESCRIPTION_FILE = ""
@@ -105,8 +98,6 @@ def main(argv):
     global PROD_RUN_SITE
     global PROD_STORAGE_SITE
     global PROD_MC_VERSION
-    #global PROD_MYPROXY_NAME
-    #global PROD_MYPROXY_PASSWD
     global PROD_DEBUG
     global PROD_DESCRIPTION_FILE
     global PROD_USER_REQ
@@ -228,10 +219,6 @@ def main(argv):
             sys.exit(2)
         PROD_DIR = "%s/%s"%(version_dir,PROD_NAME)
 
-    ## If long-term myproxy name was not specified, use production name
-    #if PROD_MYPROXY_NAME == "":
-    #    PROD_MYPROXY_NAME = PROD_NAME
-
     # If description file was not given, use default
     if not PROD_DESCRIPTION_FILE: PROD_DESCRIPTION_FILE = "description/%s.txt"%PROD_NAME
 
@@ -251,7 +238,6 @@ def main(argv):
     print "- PadmeMC macro file: %s"%PROD_MACRO_FILE
     print "- Storage SRM: %s"%PROD_SRM
     print "- Storage directory: %s"%PROD_STORAGE_DIR
-    #print "- MyProxy name: %s"%PROD_MYPROXY_NAME
     if PROD_RANDOM_LIST:
         print "- Random seeds list: %s"%PROD_RANDOM_LIST
     else:
@@ -300,50 +286,6 @@ def main(argv):
         for j in range(0,PROD_NJOBS):
             random_seeds.append("%d,%d"%(random.randint(0,4294967295),random.randint(0,4294967295)))
 
-    ## Create long-lived proxy on MyProxy server (also create a local proxy to talk to storage SRM)
-    #grid_passwd = os.getenv("GLOBUS_PASSWORD",default="")
-    #if grid_passwd == "":
-    #    grid_passwd = getpass.getpass(prompt="Enter GRID pass phrase for this identity:")
-    #proxy_cmd = "myproxy-init --proxy_lifetime %d --cred_lifetime %d --voms %s --pshost %s --dn_as_username --credname %s --local_proxy"%(PROD_PROXY_LIFETIME,PROD_MYPROXY_LIFETIME,PROD_PROXY_VOMS,PROD_MYPROXY_SERVER,PROD_MYPROXY_NAME)
-    #if PROD_DEBUG: print ">",proxy_cmd
-    #child = pexpect.spawn(proxy_cmd)
-    #try:
-    #    child.expect("Enter GRID pass phrase for this identity:")
-    #    if PROD_DEBUG: print child.before
-    #    child.sendline(grid_passwd)
-    #    child.expect("Enter MyProxy pass phrase:")
-    #    if PROD_DEBUG: print child.before
-    #    child.sendline(PROD_MYPROXY_PASSWD)
-    #    child.expect("Verifying - Enter MyProxy pass phrase:")
-    #    if PROD_DEBUG: print child.before
-    #    child.sendline(PROD_MYPROXY_PASSWD)
-    #except:
-    #    print "*** ERROR *** Unable to register long-lived proxy on %s"%PROD_MYPROXY_SERVER
-    #    print str(child)
-    #    sys.exit(2)
-
-    ## Get position of local proxy to be sent to Condor
-    #voms_proxy_local = ""
-    #voms_cmd = "voms-proxy-info"
-    #if PROD_DEBUG: print "> %s"%voms_cmd
-    #p = subprocess.Popen(shlex.split(voms_cmd),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    #(out,err) = p.communicate()
-    #if p.returncode == 0:
-    #    for l in iter(out.splitlines()):
-    #        if PROD_DEBUG > 1: print l
-    #        r = re.match("^\s*path\s+:\s+(\S+)\s*$",l)
-    #        if r:
-    #            voms_proxy_local = r.group(1)
-    #            break
-    #if voms_proxy_local == "":
-    #    print "*** ERROR *** Unable get path to local VOMS proxy"
-    #    sys.exit(2)
-    #print "- Local VOMS proxy at %s"%voms_proxy_local
-
-    ## Define name and position of proxy file to be used for this production.
-    ## N.B. the file will be created by PadmeProdServer when the production is started
-    #voms_proxy_local = "%s/%s/%s.voms"%(os.getcwd(),PROD_DIR,PROD_NAME)
-
     # Create production directory in the storage SRM (try 3 times before giving up)
     print "- Creating production dir %s on %s"%(PROD_STORAGE_DIR,PROD_SRM)
     gfal_mkdir_cmd = "gfal-mkdir -p %s%s"%(PROD_SRM,PROD_STORAGE_DIR)
@@ -384,13 +326,9 @@ def main(argv):
         print "*** ERROR *** Unable to create production proxy %s"%prod_proxy_file
         print str(child)
         sys.exit(2)
-    ## Format the filename for the voms proxy to be used within the job
-    #wn_proxy_file = "./%s.voms"%PROD_NAME
 
     # Create new production in DB
     print "- Creating new production in DB"
-    #proxy_info = "%s:%d:%s:%s"%(PROD_MYPROXY_SERVER,PROD_MYPROXY_PORT,PROD_MYPROXY_NAME,PROD_MYPROXY_PASSWD)
-    #prodId = DB.create_mcprod(PROD_NAME,PROD_DESCRIPTION,PROD_USER_REQ,PROD_NEVENTS_REQ,PROD_CE,PROD_MC_VERSION,PROD_DIR,PROD_SRM,PROD_STORAGE_DIR,proxy_info,PROD_NJOBS)
     prodId = DB.create_mcprod(PROD_NAME,PROD_DESCRIPTION,PROD_USER_REQ,PROD_NEVENTS_REQ,PROD_CE,PROD_MC_VERSION,PROD_DIR,PROD_SRM,PROD_STORAGE_DIR,prod_proxy_file,PROD_NJOBS)
 
     # Create job structures
@@ -424,14 +362,6 @@ def main(argv):
             print "*** ERROR *** Unable to copy job macro file %s to %s"%(PROD_MACRO_FILE,jobCfgFile)
             sys.exit(2)
 
-        ## Copy common voms proxy file to job dir
-        #jobProxyFile = "%s/job.voms"%jobDir
-        #try:
-        #    shutil.copyfile(prod_proxy_file,jobProxyFile)
-        #except:
-        #    print "*** ERROR *** Unable to copy job proxy file %s to %s"%(prod_proxy_file,jobProxyFile)
-        #    sys.exit(2)
-
         # Get random seed pair from list
         jobSeeds = random_seeds.pop(0)
 
@@ -447,25 +377,17 @@ def main(argv):
             jf.write("error = job.err\n")
             jf.write("log = job.log\n")
             jf.write("should_transfer_files = yes\n")
-            #jf.write("transfer_input_files = job.py,job.mac,%s\n"%prod_proxy_file)
-            #jf.write("transfer_input_files = job.py,job.mac,job.voms\n")
             jf.write("transfer_input_files = job.py,job.mac\n")
             jf.write("transfer_output_files = job.sh\n")
             jf.write("when_to_transfer_output = on_exit\n")
             jf.write("use_x509userproxy = true\n")
             jf.write("x509userproxy = %s\n"%prod_proxy_file)
             jf.write("delegate_job_GSI_credentials_lifetime = %d\n"%(PROD_PROXY_LIFETIME*3600,))
-            #jf.write("environment = \"X509_USER_PROXY=%s\"\n"%wn_proxy_file)
-            #jf.write("environment = \"X509_USER_PROXY=./job.voms\"\n")
-            #jf.write("MyProxyHost = %s:%d\n"%(PROD_MYPROXY_SERVER,PROD_MYPROXY_PORT))
-            #jf.write("MyProxyCredentialName = %s\n"%PROD_MYPROXY_NAME)
-            #jf.write("MyProxyPassword = %s\n"%PROD_MYPROXY_PASSWD)
-            #jf.write("MyProxyRefreshThreshold = 600\n")
-            ##jf.write("MyProxyNewProxyLifetime = 1440\n")
-            #jf.write("MyProxyNewProxyLifetime = 17280\n")
-            # ### Use next two lines if you want to run with CentOS7
+            jf.write("Requirements = HasSingularity\n")
+            jf.write("+SingularityImage = \"/cvmfs/padme.infn.it/containers/unpacked/almalinux9_padme\"\n")
+            jf.write("+SingularityBind = \"/cvmfs /etc/grid-security /etc/vomses\"\n")
+            # ### Replace with this line if you want to run with CentOS7
             #jf.write("+SingularityImage = \"/install-server/singularity/cnaf-el7.sif\"\n")
-            #jf.write("Requirements = HasSingularity\n")
             jf.write("queue\n")
 
         # Create job entry in DB and register job (jobList is only used in Reco jobs)
